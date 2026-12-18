@@ -1,4 +1,5 @@
 using UnityEngine;
+using System.Collections;
 
 public class PlayerController : MonoBehaviour
 {
@@ -6,7 +7,10 @@ public class PlayerController : MonoBehaviour
     private InputSystem_Actions controls;
     private Rigidbody playerRb;
     private GameObject focalPoint;
-    private bool hasPowerup = false;
+    private float powerUpStrength = 15.0f;
+    public bool hasPowerup = false;
+    public GameObject powerUpIndicator;
+    
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Awake()
     {
@@ -29,6 +33,8 @@ public class PlayerController : MonoBehaviour
         float forwardInput = moveInput.y;
 
         playerRb.AddForce(focalPoint.transform.forward * forwardInput * playerSpeed * Time.deltaTime);
+
+        powerUpIndicator.transform.position = transform.position + new Vector3 (0, -0.5f, 0);
     }
 
     private void OnTriggerEnter(Collider other)
@@ -36,14 +42,30 @@ public class PlayerController : MonoBehaviour
         if (other.CompareTag("PowerUp"))
         {
             hasPowerup = true;
+            powerUpIndicator.gameObject.SetActive(true);
             Destroy(other.gameObject);
+            StartCoroutine(PowerupCooldownRoutine());
         }
     }
+
+    IEnumerator PowerupCooldownRoutine()
+    {
+        yield return new WaitForSeconds(7);
+        hasPowerup = false;
+        powerUpIndicator.gameObject.SetActive(false);
+    }
+
 
     private void OnCollisionEnter(Collision collision)
     {
         if(collision.gameObject.CompareTag("Enemy") && hasPowerup)
         {
+            Rigidbody enemyRigidBody = collision.gameObject.GetComponent<Rigidbody>();
+
+            Vector3 awayFromPlayer = collision.gameObject.transform.position - transform.position;
+
+            enemyRigidBody.AddForce(awayFromPlayer * powerUpStrength, ForceMode.Impulse);
+
             Debug.Log("Collided with: " + collision.gameObject.name + "with powerup set to " + hasPowerup);
         }
     }
